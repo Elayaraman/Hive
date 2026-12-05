@@ -1,0 +1,1 @@
+ALTER TABLE "QuickShare" ALTER COLUMN "endsAt" DROP NOT NULL;

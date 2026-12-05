@@ -86,7 +86,7 @@ hive/
 
 **Development tracker**
 
-0/39 tasks
+Phases 1–7 implemented for the local Android and browser demo. Phase 8 local scenario tests completed. Deployment awaits owner sign-off. See README for tested integrations and limitations.
 
 **Phase 1 — Foundation**
 

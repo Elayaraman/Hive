@@ -9,3 +9,5 @@ apps/mobile/ios/
 
 .pnpm-store/
 *-debug.log
+apps/mobile/modules/*/android/build/
+apps/mobile/modules/*/android/.cxx/

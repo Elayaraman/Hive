@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @hive/database build && tsx --env-file-if-exists=../../.env watch src/index.ts",
+    "dev": "pnpm --filter @hive/database build && tsx watch --env-file-if-exists=../../.env src/index.ts",
     "start": "node --env-file-if-exists=../../.env dist/index.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "leaflet": "^1.9.4",
+    "web-push": "^3.6.7",
     "@hive/database": "workspace:*",
     "@hive/shared": "workspace:*",
     "cors": "^2.8.5",
@@ -17,6 +19,7 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
+    "@types/web-push": "^3.6.4",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^22.0.0",

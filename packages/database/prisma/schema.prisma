@@ -8,7 +8,169 @@ datasource db {
 }
 
 model User {
-  id          String   @id @default(uuid()) @db.Uuid
-  firebaseUid String   @unique
-  createdAt   DateTime @default(now())
+  requests JoinRequest[]
+  id          String       @id @default(uuid()) @db.Uuid
+  firebaseUid String       @unique
+  createdAt   DateTime     @default(now())
+  name        String?
+  phone       String?
+  hive        Hive?
+  memberships Invitation[]
+  security    SecurityConfig?
+  push        PushDevice[]
+}
+
+model Hive {
+  joinCode String? @unique
+  codeUntil DateTime?
+  requests JoinRequest[]
+  id          String       @id @default(uuid()) @db.Uuid
+  ownerId     String       @unique @db.Uuid
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  invitations Invitation[]
+  journeys    Journey[]
+  live        LiveSession?
+  incidents   Incident[]
+}
+
+model Journey {
+  id          String       @id @default(uuid()) @db.Uuid
+  hiveId      String       @db.Uuid
+  hive        Hive         @relation(fields: [hiveId], references: [id], onDelete: Cascade)
+  name        String
+  endsAt      DateTime
+  sessions    LiveSession[]
+  invitations Invitation[]
+
+  @@unique([id, hiveId])
+  @@index([hiveId, endsAt])
+}
+
+// Acceptance binds the invitation to a user. Deleting it revokes the grant.
+model Invitation {
+  viaCode Boolean @default(false)
+  quick QuickShare[] @relation("Primary")
+  quickPeers QuickShare[] @relation("Secondary")
+  id          String    @id @default(uuid()) @db.Uuid
+  hiveId      String    @db.Uuid
+  hive        Hive      @relation(fields: [hiveId], references: [id], onDelete: Cascade)
+  email       String
+  ownerEmail  String
+  emergency   Boolean
+  journeyId   String?   @db.Uuid
+  journey     Journey?  @relation(fields: [journeyId, hiveId], references: [id, hiveId], onDelete: Cascade)
+  acceptBy    DateTime
+  viewers     LiveViewer[]
+  memberId    String?   @db.Uuid
+  member      User?     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([hiveId, email])
+  @@index([email, acceptBy])
+  @@index([memberId])
+}
+
+model LiveSession {
+  id          String         @id @default(uuid()) @db.Uuid
+  hiveId      String         @unique @db.Uuid
+  hive        Hive           @relation(fields: [hiveId], references: [id], onDelete: Cascade)
+  journeyId   String?        @db.Uuid
+  journey     Journey?       @relation(fields: [journeyId, hiveId], references: [id, hiveId], onDelete: Cascade)
+  uploadHash  String         @unique
+  startedAt   DateTime       @default(now())
+  endsAt      DateTime
+  heartbeatAt DateTime?
+  battery     Int?
+  viewers     LiveViewer[]
+  plan        String?
+  interval    Int?
+  dueAt       DateTime?
+  reason      String?
+  confirmedAt DateTime?
+  stale       Boolean       @default(false)
+  warned      Boolean       @default(false)
+  motion      String?
+  events      Json          @default("[]")
+  points      LocationPing[]
+
+  @@index([endsAt])
+}
+
+model LiveViewer {
+  sessionId    String      @db.Uuid
+  invitationId String      @db.Uuid
+  session      LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  invitation   Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, invitationId])
+  @@index([invitationId])
+}
+
+model LocationPing {
+  sessionId  String      @db.Uuid
+  session    LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  capturedAt DateTime
+  payload    String
+
+  @@id([sessionId, capturedAt])
+}
+
+model SecurityConfig {
+  userId     String     @id @db.Uuid
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  safeHash   String
+  duressHash String
+  failures   Int        @default(0)
+  lockedTo   DateTime?
+}
+
+model Incident {
+  id           String   @id @default(uuid()) @db.Uuid
+  hiveId       String   @db.Uuid
+  hive         Hive     @relation(fields: [hiveId], references: [id], onDelete: Cascade)
+  sessionId    String?  @db.Uuid
+  viewers      String[] @db.Uuid
+  cause        String
+  warningUntil DateTime?
+  createdAt    DateTime @default(now())
+  resolvedAt   DateTime?
+  confirmedAt  DateTime?
+  events       Json
+  snapshot     String?
+
+  @@index([hiveId, resolvedAt])
+  @@index([warningUntil])
+}
+
+model PushDevice {
+  key     String @id
+  userId  String @db.Uuid
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payload String
+}
+
+model QuickShare {
+  id           String     @id @default(uuid()) @db.Uuid
+  invitationId String     @db.Uuid
+  peerId String? @db.Uuid
+  peer Invitation? @relation("Secondary",fields:[peerId],references:[id],onDelete:Cascade)
+  invitation   Invitation @relation("Primary",fields: [invitationId], references: [id], onDelete: Cascade)
+  senderId     String     @unique @db.Uuid
+  endsAt       DateTime?
+  capturedAt   DateTime
+  payload      String
+
+  @@index([endsAt])
+}
+
+model JoinRequest {
+  id String @id @default(uuid()) @db.Uuid
+  hiveId String @db.Uuid
+  hive Hive @relation(fields:[hiveId],references:[id],onDelete:Cascade)
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  email String
+  endsAt DateTime
+  @@unique([hiveId,userId])
 }
