@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "HIVE",
+    "slug": "hive",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "android": { "package": "com.hive.traveller" },
+    "plugins": ["expo-dev-client"]
+  }
+}

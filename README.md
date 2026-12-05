@@ -112,3 +112,45 @@ P1: Additional capabilities requiring native Android integration and testing. Fo
 HIVE — Connected until you're home.
 Track. Detect. Verify. Alert. Respond.
 
+
+## Phase 1 local development
+
+Use Node.js 22.13 or newer and pnpm 11.25.0. The local PostgreSQL setup uses Docker Compose. The Android development build requires Android Studio, the Android SDK and an emulator or connected device.
+
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env
+pnpm db:up
+pnpm db:generate
+pnpm db:migrate
+```
+
+Start the Firebase Auth emulator, API and dashboard in separate terminals.
+
+```sh
+pnpm dlx firebase-tools emulators:start --only auth --project demo-hive
+pnpm dev:server
+pnpm dev:dashboard
+```
+
+The dashboard at http://localhost:5173 shows the API and database connection status. To install the Android development build, run `pnpm android`. Use `pnpm dev:mobile` to restart Metro for an installed development build.
+
+### API and Socket.IO
+
+- `GET /api/health` reports PostgreSQL connectivity. It returns HTTP 503 when the database is unavailable.
+- `GET /api/me` takes a Firebase ID token in the `Authorization: Bearer <token>` header. The first authenticated request creates a local user keyed by Firebase UID. Subsequent requests return the same internal user ID.
+- Connect Socket.IO with `auth: { token: idToken }`. The server sends `session:ready` with the same user ID. The client can also request it with the `session:identify` acknowledgement. The contracts live in `packages/shared`.
+
+To get a token from the local emulator, create a test account and use its returned `idToken` in the API call.
+
+```sh
+curl -sS 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key' \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"tester@example.test","password":"local-test-password","returnSecureToken":true}'
+
+curl -i http://127.0.0.1:3000/api/me -H 'Authorization: Bearer <idToken>'
+```
+
+For a real Firebase project, set `FIREBASE_PROJECT_ID` to that project's ID, unset `FIREBASE_AUTH_EMULATOR_HOST`, and supply an ID token obtained through Firebase sign-in. Set `DASHBOARD_ORIGINS` to the comma-separated browser origins you use. The API binds to loopback by default.
+
+Run `pnpm typecheck` and `pnpm build` to check the workspace. Run `pnpm start:server` to start the compiled API.

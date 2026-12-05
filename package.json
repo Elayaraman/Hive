@@ -1,0 +1,19 @@
+{
+  "name": "hive",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "db:up": "docker compose -f infra/docker/compose.yaml up -d --wait",
+    "db:generate": "pnpm --filter @hive/database generate",
+    "db:migrate": "pnpm --filter @hive/database migrate",
+    "dev:server": "pnpm --filter @hive/server dev",
+    "dev:dashboard": "pnpm --filter @hive/dashboard dev",
+    "dev:mobile": "pnpm --filter @hive/mobile start",
+    "android": "pnpm --filter @hive/mobile android",
+    "typecheck": "pnpm db:generate && pnpm -r typecheck",
+    "build": "pnpm db:generate && pnpm -r build",
+    "start:server": "pnpm --filter @hive/server start"
+  },
+  "devDependencies": { "typescript": "~5.9.3" }
+}
